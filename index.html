@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hệ thống Quản lý Bệnh nhân Lao & Phổi</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --pri:#6B3FA0;--pri-d:#52307C;--pri-l:#F0EAF8;--pri-m:#c4a8e0;
+  --blue:#185FA5;--blue-l:#E8F2FB;--blue-m:#bcd6f0;
+  --red:#A32D2D;--green:#3B6D11;--amber:#854F0B;
+  --bg:#f0f2f5;--card:#fff;--bd:#e5e7eb;--bd2:#d1d5db;
+  --t1:#1f2937;--t2:#4b5563;--t3:#9ca3af;
+  --r:6px;--rl:10px;--sw:220px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:13px;color:var(--t1);background:var(--bg);}
+.layout{display:flex;height:100vh;}
+.hidden{display:none!important;}
+
+/* ═══ LOGIN SCREEN ═══ */
+.login-screen{
+  position:fixed;inset:0;background:linear-gradient(135deg,#52307C 0%,#7B52AB 50%,#9B6FCF 100%);
+  display:flex;align-items:center;justify-content:center;z-index:9999;
+}
+.login-box{
+  background:#fff;border-radius:16px;padding:40px 36px;width:380px;
+  box-shadow:0 20px 60px rgba(0,0,0,0.25);
+}
+.login-logo{display:flex;align-items:center;gap:12px;margin-bottom:28px;}
+.login-logo-icon{width:44px;height:44px;border-radius:10px;background:var(--pri);display:flex;align-items:center;justify-content:center;}
+.login-logo-icon svg{width:24px;height:24px;fill:#fff;}
+.login-logo-text .t1{font-size:16px;font-weight:700;color:var(--pri);}
+.login-logo-text .t2{font-size:11px;color:var(--t3);}
+.login-title{font-size:20px;font-weight:700;color:var(--t1);margin-bottom:6px;}
+.login-sub{font-size:13px;color:var(--t3);margin-bottom:24px;}
+.login-field{margin-bottom:14px;}
+.login-label{font-size:12px;font-weight:700;color:var(--t2);margin-bottom:5px;display:block;}
+.login-input{
+  width:100%;padding:10px 12px;border:1.5px solid var(--bd2);border-radius:var(--r);
+  font-size:14px;outline:none;transition:border-color .15s;
+}
+.login-input:focus{border-color:var(--pri);}
+.login-err{font-size:12px;color:#ef4444;margin-top:4px;display:none;}
+.login-btn{
+  width:100%;padding:11px;background:var(--pri);border:none;border-radius:var(--r);
+  color:#fff;font-size:14px;font-weight:700;cursor:pointer;margin-top:8px;
+  transition:background .15s;
+}
+.login-btn:hover{background:var(--pri-d);}
+.login-footer{text-align:center;margin-top:20px;font-size:11px;color:var(--t3);}
+
+/* ═══ SIDEBAR ═══ */
+.sidebar{width:var(--sw);background:#fff;border-right:1px solid var(--bd);display:flex;flex-direction:column;flex-shrink:0;}
+.sb-logo{padding:13px 14px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:9px;}
+.logo-icon{width:30px;height:30px;border-radius:7px;background:var(--pri);display:flex;align-items:center;justify-content:center;}
+.logo-icon svg{width:16px;height:16px;fill:#fff;}
+.logo-t{font-size:13px;font-weight:700;color:var(--t1);}
+.logo-s{font-size:10px;color:var(--t3);}
+.sb-nav{padding:8px 6px;flex:1;}
+.ns{font-size:10px;font-weight:700;color:var(--t3);padding:9px 8px 3px;letter-spacing:.1em;text-transform:uppercase;}
+.ni{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--r);cursor:pointer;color:var(--t2);font-size:13px;margin:1px 0;transition:background .13s;}
+.ni:hover{background:#f8f9fa;}
+.ni.active{background:var(--pri-l);color:var(--pri);font-weight:700;}
+.ni svg{width:16px;height:16px;flex-shrink:0;}
+
+/* ═══ MAIN ═══ */
+.main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden;}
+
+/* ═══ TOP HEADER (tím, kiểu ảnh) ═══ */
+.top-header{
+  height:52px;background:linear-gradient(90deg,var(--pri) 0%,var(--pri-d) 100%);
+  padding:0 20px;display:flex;align-items:center;gap:12px;flex-shrink:0;
+  box-shadow:0 2px 8px rgba(107,63,160,.3);
+}
+.top-header .page-title{
+  font-size:16px;font-weight:700;color:#fff;flex:1;text-align:center;letter-spacing:.02em;
+}
+.top-header-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+
+/* Nút scan QR */
+.btn-scan{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:6px 12px;border-radius:var(--r);border:1.5px solid rgba(255,255,255,.4);
+  background:rgba(255,255,255,.15);color:#fff;font-size:12px;font-weight:600;
+  cursor:pointer;transition:all .15s;
+}
+.btn-scan:hover{background:rgba(255,255,255,.25);}
+.btn-scan svg{width:16px;height:16px;}
+
+/* Notification bell */
+.notif-btn{
+  width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(255,255,255,.4);
+  background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;position:relative;transition:background .15s;
+}
+.notif-btn:hover{background:rgba(255,255,255,.25);}
+.notif-btn svg{width:16px;height:16px;fill:#fff;}
+.notif-dot{width:8px;height:8px;background:#ef4444;border-radius:50%;position:absolute;top:4px;right:4px;border:1.5px solid #fff;}
+
+/* User dropdown */
+.user-menu{position:relative;}
+.user-btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:5px 10px 5px 5px;border-radius:20px;border:1.5px solid rgba(255,255,255,.4);
+  background:rgba(255,255,255,.15);color:#fff;font-size:12px;font-weight:600;
+  cursor:pointer;transition:all .15s;
+}
+.user-btn:hover{background:rgba(255,255,255,.25);}
+.user-avatar{
+  width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.3);
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;
+}
+.user-btn svg{width:12px;height:12px;fill:#fff;}
+.user-dropdown{
+  position:absolute;top:calc(100%+8px);right:0;background:#fff;
+  border:1px solid var(--bd);border-radius:var(--rl);
+  box-shadow:0 8px 24px rgba(0,0,0,.12);min-width:200px;z-index:100;
+  display:none;overflow:hidden;
+}
+.user-dropdown.open{display:block;}
+.ud-header{padding:12px 14px;background:var(--pri-l);border-bottom:1px solid var(--bd);}
+.ud-name{font-weight:700;color:var(--pri);font-size:13px;}
+.ud-role{font-size:11px;color:var(--t3);}
+.ud-item{
+  display:flex;align-items:center;gap:9px;padding:9px 14px;
+  font-size:13px;color:var(--t2);cursor:pointer;transition:background .12s;
+}
+.ud-item:hover{background:#f8f9fa;}
+.ud-item svg{width:15px;height:15px;flex-shrink:0;}
+.ud-divider{height:1px;background:var(--bd);margin:3px 0;}
+
+/* ═══ SECOND BAR (tìm kiếm + bộ lọc + actions) ═══ */
+.second-bar{
+  background:#fff;border-bottom:1px solid var(--bd);
+  padding:0 18px;height:48px;display:flex;align-items:center;gap:10px;flex-shrink:0;
+}
+.search-box{display:flex;align-items:center;gap:7px;background:#f8f9fa;border:1px solid var(--bd);border-radius:var(--r);padding:6px 11px;}
+.search-box svg{width:13px;height:13px;color:var(--t3);flex-shrink:0;}
+.search-box input{border:none;background:transparent;font-size:13px;outline:none;width:160px;color:var(--t1);}
+.sb-divider{width:1px;height:22px;background:var(--bd);flex-shrink:0;}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:var(--r);border:1px solid var(--bd2);background:#fff;font-size:13px;font-weight:500;cursor:pointer;color:var(--t1);transition:background .13s;white-space:nowrap;}
+.btn:hover{background:#f8f9fa;}
+.btn-primary{background:var(--pri);border-color:var(--pri);color:#fff;}
+.btn-primary:hover{background:var(--pri-d);}
+.btn svg{width:14px;height:14px;}
+
+/* Filter bar (cũ, giờ nằm trong second-bar) */
+.fp-wrap{position:relative;}
+.btn-filter{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid var(--bd2);background:#fff;color:var(--t2);cursor:pointer;transition:all .13s;}
+.btn-filter:hover{background:#f3f4f6;}
+.btn-filter.active{background:var(--pri-l);border-color:var(--pri-m);color:var(--pri);}
+.btn-filter svg{width:13px;height:13px;}
+.f-dot{width:7px;height:7px;border-radius:50%;background:var(--pri);display:none;}
+.btn-filter.active .f-dot{display:inline-block;}
+.chip-bar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+.ctag{display:inline-flex;align-items:center;gap:4px;background:var(--pri-l);color:var(--pri);border:1px solid var(--pri-m);border-radius:12px;padding:2px 9px;font-size:11px;font-weight:600;cursor:pointer;}
+.ctag .cx{font-size:13px;line-height:1;font-weight:700;}
+.btn-clear-all{font-size:11px;color:#ef4444;background:none;border:none;cursor:pointer;padding:2px 6px;font-weight:600;display:none;}
+.btn-clear-all.show{display:inline;}
+
+/* Filter panel */
+.fp-panel{position:absolute;top:calc(100%+6px);left:0;z-index:200;background:#fff;border:1px solid var(--bd);border-radius:var(--rl);box-shadow:0 8px 28px rgba(0,0,0,.12);display:none;width:480px;overflow:hidden;}
+.fp-panel.open{display:block;}
+.fp-body{display:flex;min-height:200px;}
+.fp-tabs{width:130px;background:#f8f9fa;border-right:1px solid var(--bd);padding:8px 0;flex-shrink:0;}
+.fp-tab{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;font-size:12px;font-weight:600;color:var(--t2);cursor:pointer;transition:background .12s;border-left:3px solid transparent;}
+.fp-tab:hover{background:#eff0f1;}
+.fp-tab.active{background:var(--pri-l);color:var(--pri);border-left-color:var(--pri);}
+.fp-tab .tab-ct{font-size:10px;color:var(--pri);background:var(--pri-m);border-radius:8px;padding:1px 6px;margin-left:4px;display:none;}
+.fp-tab.has-val .tab-ct{display:inline;}
+.fp-tab.has-val{color:var(--pri);}
+.fp-pane{flex:1;padding:14px;display:none;flex-direction:column;gap:10px;}
+.fp-pane.active{display:flex;}
+.fp-pane-title{font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;}
+.fp-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.fchip{padding:5px 12px;border-radius:16px;font-size:12px;font-weight:500;border:1px solid var(--bd);background:#f8f9fa;color:var(--t2);cursor:pointer;transition:all .12s;}
+.fchip:hover{border-color:#bbb;background:#eff0f1;}
+.fchip.active{background:var(--pri-l);border-color:var(--pri-m);color:var(--pri);font-weight:700;}
+.fp-sub{border-top:1px dashed var(--bd);padding-top:8px;margin-top:2px;}
+.fp-sub-lbl{font-size:10px;font-weight:700;color:var(--t3);margin-bottom:6px;text-transform:uppercase;}
+.fp-footer{border-top:1px solid var(--bd);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--t3);}
+
+/* ═══ CONTENT ═══ */
+.content{flex:1;overflow-y:auto;padding:15px;display:flex;flex-direction:column;gap:12px;}
+.table-wrap{background:#fff;border:1px solid var(--bd);border-radius:var(--rl);overflow-x:auto;flex:1;}
+table{width:100%;border-collapse:collapse;min-width:1360px;}
+thead{background:#f8f9fa;}
+th{padding:10px 13px;text-align:left;font-size:11px;font-weight:700;color:var(--t2);border-bottom:1px solid var(--bd);white-space:nowrap;}
+td{padding:11px 13px;font-size:13px;border-bottom:1px solid var(--bd);color:var(--t1);vertical-align:top;line-height:1.5;background:#fff;}
+tr.hov:hover td{background:#fafbfc;}
+th.ca,td.ca{position:sticky;right:0;text-align:center;border-left:1px solid var(--bd);box-shadow:-2px 0 6px rgba(0,0,0,.04);}
+th.ca{background:#f8f9fa;z-index:2;}
+.sg{display:grid;grid-template-columns:72px 1fr;gap:3px 6px;font-size:12px;}
+.sg .lb{color:var(--t3);}
+.sg .vl{font-weight:500;}
+.ab{background:none;border:none;cursor:pointer;padding:5px;color:var(--t2);border-radius:4px;transition:.13s;}
+.ab:hover{background:#e5e7eb;}
+.ab svg{width:17px;height:17px;display:block;}
+.empty-s{text-align:center;padding:50px 20px;color:var(--t3);}
+.empty-s p{font-size:14px;font-weight:600;color:var(--t2);margin-bottom:4px;}
+.pagi{display:flex;align-items:center;justify-content:space-between;}
+.pi{font-size:12px;color:var(--t2);display:flex;align-items:center;gap:5px;}
+.psel{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--t2);}
+.fi{padding:6px 8px;border:1px solid var(--bd2);border-radius:var(--r);font-size:13px;outline:none;}
+.fi:focus{border-color:var(--pri);}
+.fsel{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;padding-right:24px;}
+
+/* ═══ MODAL ═══ */
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:500;}
+.mbg.open{display:flex;}
+.modal{background:#fff;border-radius:14px;width:880px;max-width:96%;padding:22px;box-shadow:0 12px 32px rgba(0,0,0,.15);max-height:92vh;overflow-y:auto;}
+.mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.mt{font-size:17px;font-weight:700;color:var(--pri);}
+.mc{background:none;border:none;cursor:pointer;color:var(--t2);padding:3px;}
+.fg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.fg-g{display:flex;flex-direction:column;gap:4px;}
+.fg-g.s2{grid-column:span 2;}
+.fg-g.s3{grid-column:span 3;}
+.fl{font-size:11px;color:var(--t2);font-weight:700;}
+.fl.req::after{content:" *";color:#ef4444;}
+.finp{padding:7px 9px;border:1px solid var(--bd2);border-radius:var(--r);font-size:13px;outline:none;width:100%;}
+.finp:focus{border-color:var(--pri);}
+.finp.err{border-color:#ef4444;background:#fff5f5;}
+.fmsel{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;padding-right:26px;}
+.mf{display:flex;justify-content:flex-end;gap:7px;margin-top:18px;padding-top:14px;border-top:1px solid var(--bd);}
+.stitle{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--pri);margin-top:10px;border-bottom:2px solid var(--bd);padding-bottom:4px;margin-bottom:2px;}
+.hint{font-size:11px;color:var(--t3);margin-top:2px;}
+.errmsg{font-size:11px;color:#ef4444;margin-top:2px;display:none;}
+.dob-row{display:grid;grid-template-columns:1fr 80px;gap:8px;align-items:end;}
+
+/* ═══ MODAL QUẢN LÝ TÀI KHOẢN ═══ */
+.acc-list{display:flex;flex-direction:column;gap:8px;margin-top:4px;}
+.acc-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f8f9fa;border:1px solid var(--bd);border-radius:var(--r);}
+.acc-avatar{width:34px;height:34px;border-radius:50%;background:var(--pri-l);color:var(--pri);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.acc-info{flex:1;}
+.acc-name{font-weight:700;font-size:13px;color:var(--t1);}
+.acc-meta{font-size:11px;color:var(--t3);}
+.acc-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--pri-l);color:var(--pri);}
+.acc-badge.admin{background:#fef3c7;color:#92400e;}
+.acc-actions{display:flex;gap:5px;}
+.acc-add-form{background:#f8f9fa;border:1px dashed var(--bd2);border-radius:var(--r);padding:14px;margin-top:10px;}
+.acc-add-form .fg{grid-template-columns:1fr 1fr;}
+
+/* ═══ REPORT ═══ */
+.rfs{background:var(--pri-l);border:1px solid var(--pri-m);border-radius:var(--rl);padding:11px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;}
+.rfs-lbl{font-weight:700;color:var(--pri);}
+.rfs-tag{background:#fff;border:1px solid var(--pri-m);border-radius:10px;padding:2px 9px;font-size:11px;font-weight:700;color:var(--pri);}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.sc{background:#fff;padding:16px 18px;border-radius:var(--rl);border:1px solid var(--bd);position:relative;overflow:hidden;}
+.sc::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--pri);}
+.sc.red::before{background:var(--red);}
+.sc.amb::before{background:var(--amber);}
+.sc h4{font-size:10px;color:var(--t2);font-weight:700;margin-bottom:7px;text-transform:uppercase;letter-spacing:.05em;}
+.sc .sv{font-size:30px;font-weight:800;color:var(--pri);line-height:1;}
+.sc.red .sv{color:var(--red);}
+.sc.amb .sv{color:var(--amber);}
+.sc .ss{font-size:11px;color:var(--t3);margin-top:3px;}
+.charts{display:grid;grid-template-columns:2fr 1fr;gap:13px;}
+.cc{background:#fff;padding:17px 18px;border-radius:var(--rl);border:1px solid var(--bd);}
+.ct{font-size:13px;font-weight:700;color:var(--t1);margin-bottom:13px;padding-bottom:7px;border-bottom:1px dashed var(--bd);}
+.rt{width:100%;border-collapse:collapse;font-size:12px;}
+.rt th{padding:7px 10px;background:#f8f9fa;font-weight:700;color:var(--t2);text-align:left;border-bottom:1px solid var(--bd);}
+.rt td{padding:6px 10px;border-bottom:1px solid var(--bd);}
+.rt tr:hover td{background:#fafbfc;}
+.rb-w{display:flex;align-items:center;gap:6px;}
+.rb{height:7px;border-radius:4px;background:var(--pri);min-width:2px;}
+
+/* ═══ GOOGLE SHEETS SYNC UI ═══ */
+.sync-bar{
+  display:flex;align-items:center;gap:8px;padding:5px 14px;
+  background:#f0fdf4;border-bottom:1px solid #bbf7d0;
+  font-size:12px;color:#166534;flex-shrink:0;
+  transition:all .3s;
+}
+.sync-bar.warn{background:#fffbeb;border-color:#fed7aa;color:#92400e;}
+.sync-bar.err{background:#fef2f2;border-color:#fecaca;color:#991b1b;}
+.sync-bar.loading{background:#eff6ff;border-color:#bfdbfe;color:#1e40af;}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;flex-shrink:0;}
+.sync-bar.warn .sync-dot{background:#f59e0b;}
+.sync-bar.err .sync-dot{background:#ef4444;}
+.sync-bar.loading .sync-dot{background:#3b82f6;animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+.sync-bar.hidden{display:none;}
+
+/* Config modal */
+.cfg-panel{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:#fff;border-radius:14px;padding:28px;width:520px;max-width:96%;
+  box-shadow:0 20px 50px rgba(0,0,0,.2);z-index:1000;display:none;
+}
+.cfg-panel.open{display:block;}
+.cfg-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:999;display:none;}
+.cfg-overlay.open{display:block;}
+.cfg-step{display:flex;gap:12px;margin-bottom:14px;align-items:flex-start;}
+.cfg-num{width:26px;height:26px;border-radius:50%;background:var(--pri);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.cfg-text{font-size:13px;color:var(--t2);line-height:1.5;}
+.cfg-text b{color:var(--t1);}
+.cfg-text code{background:#f3f4f6;padding:1px 6px;border-radius:4px;font-size:12px;color:var(--pri);}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     MÀN HÌNH ĐĂNG NHẬP
+═══════════════════════════════════════ -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>
+      </div>
+      <div class="login-logo-text">
+        <div class="t1">Bệnh Viện Phổi HP</div>
+        <div class="t2">Hệ thống Quản lý Bệnh nhân v14.0</div>
+      </div>
+    </div>
+    <div class="login-title">Đăng nhập</div>
+    <div class="login-sub">Vui lòng nhập tài khoản và mật khẩu</div>
+    <div class="login-field">
+      <label class="login-label">Tài khoản</label>
+      <input class="login-input" id="loginUser" placeholder="Nhập tên đăng nhập" autocomplete="username" onkeydown="if(event.key==='Enter')g('loginPass').focus()">
+    </div>
+    <div class="login-field">
+      <label class="login-label">Mật khẩu</label>
+      <input class="login-input" id="loginPass" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+      <div class="login-err" id="loginErr">Tài khoản hoặc mật khẩu không đúng!</div>
+    </div>
+    <button class="login-btn" onclick="doLogin()">Đăng nhập</button>
+    <div class="login-footer">Bệnh Viện Phổi Hải Phòng &nbsp;·&nbsp; v14.0</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     APP CHÍNH
+═══════════════════════════════════════ -->
+<div class="layout hidden" id="appLayout">
+<div class="sidebar">
+  <div class="sb-logo">
+    <div class="logo-icon"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg></div>
+    <div><div class="logo-t">Bệnh Viện Phổi HP</div><div class="logo-s">Hệ thống QLBN v14.0</div></div>
+  </div>
+  <div class="sb-nav">
+    <div class="ns">Lâm sàng</div>
+    <div class="ni active" onclick="switchView('list',this)">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>Sổ Quản Lý Bệnh Nhân
+    </div>
+    <div class="ns">Phân tích</div>
+    <div class="ni" onclick="switchView('report',this)">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>Báo cáo & Thống kê
+    </div>
+    <div class="ns" id="adminNav" style="display:none">Quản trị</div>
+    <div class="ni hidden" id="accMgmtNav" onclick="openAccModal()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Quản lý Tài khoản
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <!-- TOP HEADER (tím) -->
+  <div class="top-header">
+    <div style="flex:1;display:flex;align-items:center;">
+      <span class="page-title" id="pageTitle">Danh Sách Người Bệnh</span>
+    </div>
+    <div class="top-header-right">
+      <button class="btn-scan" onclick="alert('Tính năng quét mã QR đang phát triển')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5v4h2V5h4V3H5C3.9 3 3 3.9 3 5zm2 10H3v4c0 1.1.9 2 2 2h4v-2H5v-4zm14 4h-4v2h4c1.1 0 2-.9 2-2v-4h-2v4zm0-16h-4v2h4v4h2V5c0-1.1-.9-2-2-2zM7 7h10v10H7z"/></svg>
+        Quét mã HS
+      </button>
+      <div class="notif-btn" title="Thông báo">
+        <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+        <div class="notif-dot"></div>
+      </div>
+      <div class="user-menu" id="userMenu">
+        <div class="user-btn" onclick="toggleUserMenu()">
+          <div class="user-avatar" id="userAvatar">A</div>
+          <span id="userDisplayName">Admin</span>
+          <svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+        </div>
+        <div class="user-dropdown" id="userDropdown">
+          <div class="ud-header">
+            <div class="ud-name" id="udName">Administrator</div>
+            <div class="ud-role" id="udRole">Quản trị viên</div>
+          </div>
+          <div class="ud-item" id="accMgmtDropItem" onclick="openAccModal()" style="display:none">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+            Quản lý Tài khoản
+          </div>
+          <div class="ud-divider"></div>
+          <div class="ud-item" onclick="doLogout()" style="color:#ef4444;">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+            Đăng xuất
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- SYNC BAR -->
+  <div class="sync-bar hidden" id="syncBar">
+    <div class="sync-dot"></div>
+    <span id="syncMsg">Đang kết nối Google Sheets...</span>
+    <button onclick="openCfg()" style="margin-left:auto;font-size:11px;background:none;border:1px solid currentColor;border-radius:4px;padding:2px 8px;cursor:pointer;color:inherit;">⚙️ Cài đặt</button>
+  </div>
+
+  <!-- CONFIG PANEL -->
+  <div class="cfg-overlay" id="cfgOverlay" onclick="closeCfg()"></div>
+  <div class="cfg-panel" id="cfgPanel">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+      <div style="font-size:16px;font-weight:700;color:var(--pri);">⚙️ Cấu hình Google Sheets</div>
+      <button onclick="closeCfg()" style="background:none;border:none;cursor:pointer;font-size:20px;color:var(--t3);">×</button>
+    </div>
+    <div class="cfg-step">
+      <div class="cfg-num">1</div>
+      <div class="cfg-text">Tạo <b>Google Sheet</b> mới → đổi tên tab thành <code>BenhNhan</code></div>
+    </div>
+    <div class="cfg-step">
+      <div class="cfg-num">2</div>
+      <div class="cfg-text">Vào <b>Extensions → Apps Script</b> → dán code từ file <code>GoogleAppsScript_QLBN.js</code> → <b>Save</b></div>
+    </div>
+    <div class="cfg-step">
+      <div class="cfg-num">3</div>
+      <div class="cfg-text">Nhấn <b>Deploy → New deployment → Web app</b><br>→ Execute as: <b>Me</b> | Who has access: <b>Anyone</b> → Deploy → Copy URL</div>
+    </div>
+    <div class="cfg-step">
+      <div class="cfg-num">4</div>
+      <div class="cfg-text">Dán URL vào ô dưới đây và nhấn <b>Lưu & Kết nối</b></div>
+    </div>
+    <div style="margin-top:6px;">
+      <label style="font-size:12px;font-weight:700;color:var(--t2);display:block;margin-bottom:6px;">URL Google Apps Script (Web App URL)</label>
+      <input id="cfgUrl" class="finp" placeholder="https://script.google.com/macros/s/AKfyc.../exec" style="font-size:12px;">
+      <div style="font-size:11px;color:var(--t3);margin-top:4px;">URL có dạng: https://script.google.com/macros/s/[ID]/exec</div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;">
+      <button class="btn" onclick="closeCfg()">Hủy</button>
+      <button class="btn" onclick="clearSheetConfig()" style="color:#ef4444;border-color:#fca5a5;">Xóa cấu hình</button>
+      <button class="btn btn-primary" onclick="saveSheetConfig()">💾 Lưu & Kết nối</button>
+    </div>
+  </div>
+
+  <!-- SECOND BAR: Search + Filter + Actions -->
+  <div class="second-bar" id="secondBar">
+    <div class="search-box" id="topSearch">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <input type="text" placeholder="Tìm kiếm..." id="searchInput" oninput="onSearchChange()">
+    </div>
+
+    <!-- Bộ lọc cascade -->
+    <div class="fp-wrap" id="fpWrap">
+      <button class="btn-filter" id="btnFilter" onclick="togglePanel()">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.25 5.61C6.27 8.2 10 13 10 13v6c0 .55.45 1 1 1h2c.55 0 1-.45 1-1v-6s3.72-4.8 5.74-7.39A.998.998 0 0 0 18.95 4H5.04c-.83 0-1.3.95-.79 1.61z"/></svg>
+        <span class="f-dot"></span>
+        Điều kiện lọc
+        <svg viewBox="0 0 24 24" fill="currentColor" id="arrowIco" style="width:11px;height:11px;"><path d="M7 10l5 5 5-5z"/></svg>
+      </button>
+      <div class="fp-panel" id="fpPanel">
+        <div class="fp-body">
+          <div class="fp-tabs">
+            <div class="fp-tab active" id="tab-time" onclick="switchTab('time')">📅 Thời gian<span class="tab-ct" id="ct-time"></span></div>
+            <div class="fp-tab" id="tab-dept" onclick="switchTab('dept')">🏥 Khoa<span class="tab-ct" id="ct-dept"></span></div>
+            <div class="fp-tab" id="tab-ref" onclick="switchTab('ref')">📍 Chuyển về<span class="tab-ct" id="ct-ref"></span></div>
+          </div>
+          <div class="fp-pane active" id="pane-time">
+            <div class="fp-pane-title">Chọn Năm bắt đầu điều trị</div>
+            <div class="fp-chips" id="fpYears"></div>
+            <div class="fp-sub hidden" id="monthSub">
+              <div class="fp-sub-lbl">↳ Chọn Tháng</div>
+              <div class="fp-chips" id="fpMonths"></div>
+            </div>
+          </div>
+          <div class="fp-pane" id="pane-dept">
+            <div class="fp-pane-title">Chọn Khoa điều trị</div>
+            <div class="fp-chips" id="fpDepts"></div>
+          </div>
+          <div class="fp-pane" id="pane-ref">
+            <div class="fp-pane-title">Chọn Nơi chuyển về</div>
+            <div class="fp-chips" id="fpRefs" style="max-height:220px;overflow-y:auto;"></div>
+          </div>
+        </div>
+        <div class="fp-footer">
+          <span class="fp-sel-info" id="fpSelInfo"></span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn" onclick="clearAllFilters()">Xóa lọc</button>
+            <button class="btn btn-primary" onclick="applyClose()">Áp dụng</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chip-bar" id="chipBar"></div>
+    <button class="btn-clear-all" id="btnClearAll" onclick="clearAllFilters()">✕ Xóa tất cả</button>
+
+    <button class="btn" onclick="openCfg()" title="Cài đặt kết nối Google Sheets" style="margin-left:auto;">
+        <svg viewBox="0 0 24 24" fill="currentColor" style="color:#34a853"><path d="M19.428 10.083A7.991 7.991 0 0 0 12 4C8.119 4 4.943 6.592 3.93 10.168l-1.89-.566A9.992 9.992 0 0 1 12 2c3.662 0 6.882 1.97 8.68 4.908l1.8-1.8-.707 5.657-5.657-.707 1.312-1.313zm.642 3.749l1.89.566A9.992 9.992 0 0 1 12 22c-3.661 0-6.88-1.969-8.679-4.907l-1.8 1.8.707-5.657 5.657.707-1.313 1.313A7.992 7.992 0 0 0 12 20a7.991 7.991 0 0 0 7.428-5.083l.642 3.749z"/></svg>
+        Google Sheets
+      </button>
+    <div style="display:flex;gap:7px;" id="actBtns">
+      <button class="btn" onclick="downloadExcelTemplate()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>File mẫu</button>
+      <button class="btn" onclick="g('xlsIn').click()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>Nhập Excel</button>
+      <input type="file" id="xlsIn" class="hidden" accept=".xlsx,.xls" onchange="handleExcelUpload(event)">
+      <button class="btn" onclick="deleteAllPatients()" style="color:#ef4444;border-color:#fca5a5;">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>Xóa tất cả
+      </button>
+      <button class="btn btn-primary" onclick="openModal()"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Thêm hồ sơ</button>
+    </div>
+  </div>
+
+  <!-- VIEW: DANH SÁCH -->
+  <div id="viewList" class="content">
+    <div class="table-wrap">
+      <table>
+        <colgroup><col width="40"><col width="83"><col width="230"><col width="162"><col width="178"><col width="143"><col width="232"><col width="192"><col width="70"></colgroup>
+        <thead><tr>
+          <th style="text-align:center;">STT</th><th>Ngày nhập</th><th>Thông tin bệnh nhân</th>
+          <th>Chuyển tuyến</th><th>Chẩn đoán</th><th>Điều trị</th>
+          <th>3.1. Xét nghiệm (CLS)</th><th>3.2. Chẩn đoán hình ảnh</th><th class="ca">Thao tác</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="pagi">
+      <div class="pi">Hiển thị
+        <select class="fi fsel" id="pageSize" style="width:58px;padding:4px 22px 4px 7px;" onchange="changePS()">
+          <option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="30">30</option>
+        </select>
+        dòng/trang · Tổng: <strong id="totRec" style="color:var(--pri);">0</strong> hồ sơ
+        <span id="filtNote" style="color:var(--amber);font-size:11px;"></span>
+      </div>
+      <div class="psel">Trang: <select class="fi fsel" id="pageSel" style="width:62px;padding:4px 22px 4px 7px;" onchange="goPage(this.value)"></select> / <strong id="totPg">1</strong></div>
+    </div>
+  </div>
+
+  <!-- VIEW: BÁO CÁO -->
+  <div id="viewReport" class="content hidden">
+    <div class="rfs" id="rfsBar"></div>
+    <div class="stats">
+      <div class="sc"><h4>Tổng số hồ sơ</h4><div class="sv" id="sTot">0</div><div class="ss" id="sTotS"></div></div>
+      <div class="sc red"><h4>A15 – Có bằng chứng VK</h4><div class="sv" id="sA15">0</div><div class="ss" id="sA15S"></div></div>
+      <div class="sc red"><h4>GeneXpert: Có MTB</h4><div class="sv" id="sXp">0</div><div class="ss" id="sXpS"></div></div>
+      <div class="sc amb"><h4>HIV Dương tính</h4><div class="sv" id="sHIV">0</div><div class="ss" id="sHIVS"></div></div>
+    </div>
+    <div class="charts">
+      <div class="cc"><div class="ct">Số bệnh nhân theo Khoa điều trị</div><canvas id="cDept" height="110"></canvas></div>
+      <div class="cc"><div class="ct">Tỷ lệ Chẩn đoán</div><canvas id="cDiag"></canvas></div>
+    </div>
+    <div class="cc"><div class="ct">Thống kê Nơi chuyển về</div><table class="rt" id="rtRef"></table></div>
+  </div>
+</div><!-- /main -->
+</div><!-- /layout -->
+
+<!-- MODAL HỒ SƠ -->
+<div class="mbg" id="mbg">
+  <div class="modal">
+    <div class="mh">
+      <span class="mt" id="mTitle">Thêm hồ sơ bệnh nhân</span>
+      <button class="mc" onclick="closeModal()"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    </div>
+    <div class="fg">
+      <div class="stitle">1. Hành chính</div>
+      <div class="fg-g"><label class="fl req">Họ và tên</label><input class="finp" id="fName" placeholder="Nguyễn Văn A"></div>
+      <div class="fg-g">
+        <label class="fl">Ngày sinh / Tuổi</label>
+        <div class="dob-row">
+          <input class="finp" id="fDob" type="text" maxlength="10" placeholder="dd/mm/yyyy" oninput="onDateInput(this)" autocomplete="off" style="letter-spacing:1px;">
+          <input class="finp" id="fAge" type="number" min="0" max="120" placeholder="Tuổi" oninput="onAgeInput()">
+        </div>
+        <div class="hint">Nhập ngày sinh <em>hoặc</em> chỉ số tuổi (mặc định 01/01/năm)</div>
+      </div>
+      <div class="fg-g"><label class="fl">Khoa điều trị</label>
+        <select class="finp fmsel" id="fDept"><option>Cấp cứu</option><option>Yêu cầu</option><option>Nội 1</option><option>Nội 2</option><option>Nội 3</option><option>Nội 4</option><option>Nội 5</option></select>
+      </div>
+      <div class="fg-g"><label class="fl">Quận/Huyện</label>
+        <select class="finp fmsel" id="fDist" onchange="onDistChange()">
+          <option value="---">--- (Tra 114 P/X mới)</option>
+          <option value="Hồng Bàng">Hồng Bàng</option><option value="Lê Chân">Lê Chân</option>
+          <option value="Ngô Quyền">Ngô Quyền</option><option value="Kiến An">Kiến An</option>
+          <option value="Hải An">Hải An</option><option value="Đồ Sơn">Đồ Sơn</option>
+          <option value="Dương Kinh">Dương Kinh</option><option value="An Dương">An Dương</option>
+          <option value="An Lão">An Lão</option><option value="Kiến Thụy">Kiến Thụy</option>
+          <option value="Tiên Lãng">Tiên Lãng</option><option value="Vĩnh Bảo">Vĩnh Bảo</option>
+          <option value="Thủy Nguyên">Thủy Nguyên</option><option value="Cát Hải">Cát Hải</option>
+          <option value="Bạch Long Vĩ">Bạch Long Vĩ</option>
+          <option value="Khác">Khác (Ngoài HP)</option>
+        </select>
+        <input class="finp hidden" id="fDistO" placeholder="Tỉnh/Thành khác" style="margin-top:4px;">
+      </div>
+      <div class="fg-g"><label class="fl">Phường/Xã</label>
+        <select class="finp fmsel" id="fWardSel"></select>
+        <input class="finp hidden" id="fWardInp" oninput="this.value=toTitleCase(this.value)" placeholder="Nhập Phường/Xã">
+        <div class="hint" id="wardHint"></div>
+      </div>
+      <div class="fg-g"><label class="fl">Số nhà / Đường / Thôn</label><input class="finp" id="fAddr" oninput="this.value=toTitleCase(this.value)" placeholder="123 Trần Phú"></div>
+
+      <div class="stitle">2. Chuyên môn & Chuyển tuyến</div>
+      <div class="fg-g s2"><label class="fl">Chẩn đoán</label>
+        <select class="finp fmsel" id="fDiag" onchange="ti('fDiag','fDiagO','Khác')">
+          <option value="A15 - Lao phổi có bằng chứng vi khuẩn học">A15 - Lao phổi có bằng chứng vi khuẩn học</option>
+          <option value="A16 - Lao phổi không có bằng chứng vi khuẩn học">A16 - Lao phổi không có bằng chứng vi khuẩn học</option>
+          <option value="Lao tiềm ẩn">Lao tiềm ẩn</option><option value="Khác">Khác</option>
+        </select>
+        <input class="finp hidden" id="fDiagO" placeholder="Ghi rõ chẩn đoán" style="margin-top:4px;">
+      </div>
+      <div class="fg-g"><label class="fl req">Ngày bắt đầu điều trị</label><input class="finp" id="fStart" type="text" maxlength="10" placeholder="dd/mm/yyyy" oninput="onDateInput(this)" autocomplete="off" style="letter-spacing:1px;"></div>
+      <div class="fg-g s2"><label class="fl">Phác đồ điều trị</label>
+        <select class="finp fmsel" id="fReg" onchange="ti('fReg','fRegO','Khác')">
+          <option>A1: 2RHZE/4RHE</option><option>B1: 2RHZE/10RHE</option><option>3HP</option><option>3RH</option><option value="Khác">Khác</option>
+        </select>
+        <input class="finp hidden" id="fRegO" placeholder="Ghi rõ phác đồ" style="margin-top:4px;">
+      </div>
+      <div class="fg-g s3"><label class="fl">Nơi chuyển về</label>
+        <select class="finp fmsel" id="fRef" onchange="ti('fRef','fRefO','Khác')">
+          <option>Trung tâm y tế Hồng Bàng</option><option>Trung tâm Y tế Lê Chân</option><option>Trung tâm Y tế Ngô Quyền</option>
+          <option>Trung tâm y tế Kiến An</option><option>Trung tâm Y tế Đồ Sơn</option><option>Trung tâm y tế Tiên Lãng</option>
+          <option>Trung tâm Y tế Vĩnh Bảo</option><option>Trung tâm Y tế Cát Hải</option><option>Trung tâm Y tế Hải An</option>
+          <option>Trung tâm Y tế An Lão</option><option>Trung Tâm Y Tế Kiến Thụy</option><option>Trung tâm Y tế Thủy Nguyên</option>
+          <option>Trung tâm Y Tế An Dương</option><option>Trung tâm Y tế Dương kinh</option>
+          <option>Cơ sở cai nghiện ma túy số 1</option><option>Cơ sở cai nghiện ma túy số 2</option>
+          <option>Trại giam Xuân nguyên</option><option>33 Lê Đại Hành</option>
+          <option>Bệnh viện Đa khoa Đôn Lương</option><option>Trung tâm y tế Bạch Long Vỹ</option>
+          <option value="Khác">Khác</option>
+        </select>
+        <input class="finp hidden" id="fRefO" placeholder="Tên cơ sở khác" style="margin-top:4px;">
+      </div>
+
+      <div class="stitle">3.1. Xét nghiệm</div>
+      <div class="fg-g"><label class="fl">GeneXpert</label>
+        <select class="finp fmsel" id="fXp" onchange="txd()"><option>Chưa XN</option><option>Không có MTB</option><option>Có MTB</option><option>Vết</option></select>
+      </div>
+      <div class="fg-g hidden" id="gXpLv"><label class="fl" style="color:var(--red)">Nồng độ MTB</label>
+        <select class="finp fmsel" id="fXpLv"><option>Cao</option><option>Trung bình</option><option>Thấp</option><option>Rất thấp</option></select>
+      </div>
+      <div class="fg-g hidden" id="gXpRif"><label class="fl" style="color:var(--red)">Kháng Rifampicin</label>
+        <select class="finp fmsel" id="fXpRif"><option>Không kháng Rifampicin</option><option>Kháng Rifampicin</option><option value="Không xác định">Không xác định</option></select>
+      </div>
+      <div class="fg-g"><label class="fl">Nuôi cấy</label>
+        <select class="finp fmsel" id="fCult"><option>Chưa XN</option><option>Âm tính</option><option>Dương tính</option><option>Chưa có kết quả</option></select>
+      </div>
+      <div class="fg-g"><label class="fl">Soi đờm trực tiếp</label>
+        <select class="finp fmsel" id="fSmear"><option>Chưa XN</option><option>AFB (+)</option><option>AFB (-)</option></select>
+      </div>
+      <div class="fg-g"><label class="fl">HIV</label>
+        <select class="finp fmsel" id="fHIV" onchange="thd()"><option>Chưa xét nghiệm</option><option>Dương tính</option><option>Âm tính</option></select>
+      </div>
+      <div class="fg-g hidden" id="gHIVD">
+        <label class="fl req">Ngày XN HIV <small style="font-weight:400;color:var(--red)">(bắt buộc)</small></label>
+        <input class="finp" id="fHIVD" type="text" maxlength="10" placeholder="dd/mm/yyyy" oninput="onDateInput(this)" autocomplete="off" style="letter-spacing:1px;">
+        <div class="errmsg" id="hivDateErr">Vui lòng nhập ngày xét nghiệm HIV</div>
+      </div>
+
+      <div class="stitle">3.2. Chẩn đoán hình ảnh</div>
+      <div class="fg-g"><label class="fl">X-Quang Phổi</label><input class="finp" id="fXray" placeholder="Thâm nhiễm đỉnh..."></div>
+      <div class="fg-g"><label class="fl">CT Scan</label><input class="finp" id="fCT" placeholder="Có hang lao..."></div>
+      <div class="fg-g"><label class="fl">Siêu âm</label><input class="finp" id="fUS" placeholder="Kết quả..."></div>
+    </div>
+    <div class="mf">
+      <button class="btn" onclick="closeModal()">Hủy</button>
+      <button class="btn btn-primary" onclick="savePatient()">Lưu hồ sơ</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL QUẢN LÝ TÀI KHOẢN -->
+<div class="mbg" id="accMbg">
+  <div class="modal" style="max-width:600px;">
+    <div class="mh">
+      <span class="mt">Quản lý Tài khoản</span>
+      <button class="mc" onclick="g('accMbg').classList.remove('open')"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    </div>
+    <div id="accList" class="acc-list"></div>
+    <div class="acc-add-form" id="accAddForm">
+      <div style="font-size:13px;font-weight:700;color:var(--pri);margin-bottom:10px;">➕ Thêm tài khoản mới</div>
+      <div class="fg" style="grid-template-columns:1fr 1fr;">
+        <div class="fg-g"><label class="fl req">Tên đăng nhập</label><input class="finp" id="newUser" placeholder="vd: bsnguyena"></div>
+        <div class="fg-g"><label class="fl req">Mật khẩu</label><input class="finp" id="newPass" type="password" placeholder="Tối thiểu 4 ký tự"></div>
+        <div class="fg-g"><label class="fl req">Họ và tên</label><input class="finp" id="newName" placeholder="Nguyễn Văn A"></div>
+        <div class="fg-g"><label class="fl">Vai trò</label>
+          <select class="finp fmsel" id="newRole"><option value="user">Người dùng</option><option value="admin">Quản trị viên</option></select>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+        <button class="btn btn-primary" onclick="addAccount()">Thêm tài khoản</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+/* ═══════ 114 PHƯỜNG/XÃ HẢI PHÒNG (sau sáp nhập 1/7/2025) ═══════ */
+const WARDS_114 = [
+  // PHƯỜNG (45)
+  "Phường Thủy Nguyên","Phường Thiên Hương","Phường Hòa Bình","Phường Nam Triệu",
+  "Phường Bạch Đằng","Phường Lưu Kiếm","Phường Lê Ích Mộc","Phường Hồng Bàng",
+  "Phường Hồng An","Phường Ngô Quyền","Phường Gia Viên","Phường Lê Chân",
+  "Phường An Biên","Phường Hải An","Phường Đông Hải","Phường Kiến An",
+  "Phường Phù Liễn","Phường Nam Đồ Sơn","Phường Đồ Sơn","Phường Hưng Đạo",
+  "Phường Dương Kinh",
+  // Từ Hải Dương sáp nhập
+  "Phường An Dương","Phường An Hải","Phường An Phong","Phường Hải Dương",
+  "Phường Lê Thanh Nghị","Phường Việt Hòa","Phường Thành Đông","Phường Nam Đồng",
+  "Phường Tân Hưng","Phường Thạch Khôi","Phường Tứ Minh","Phường Ái Quốc",
+  "Phường Chu Văn An","Phường Chí Linh","Phường Trần Hưng Đạo","Phường Nguyễn Trãi",
+  "Phường Trần Nhân Tông","Phường Lê Đại Hành","Phường Kinh Môn",
+  "Phường Nguyễn Đại Năng","Phường Trần Liễu","Phường Bắc An Phụ",
+  "Phường Phạm Sư Mạnh","Phường Nhị Chiểu",
+  // XÃ (67)
+  "Xã An Hưng","Xã An Khánh","Xã An Quang","Xã An Trường","Xã An Lão",
+  "Xã Kiến Thụy","Xã Kiến Minh","Xã Kiến Hải","Xã Kiến Hưng","Xã Nghi Dương",
+  "Xã Quyết Thắng","Xã Tiên Lãng","Xã Tân Minh","Xã Tiên Minh","Xã Chấn Hưng",
+  "Xã Hùng Thắng","Xã Vĩnh Bảo","Xã Nguyễn Bỉnh Khiêm","Xã Vĩnh Am","Xã Vĩnh Hải",
+  "Xã Vĩnh Hòa","Xã Vĩnh Thịnh","Xã Vĩnh Thuận","Xã Việt Khê","Xã Nam An Phụ",
+  "Xã Nam Sách","Xã Thái Tân","Xã Trần Phú","Xã Hợp Tiến","Xã An Phú","Xã Thanh Hà",
+  "Xã Hà Tây","Xã Hà Bắc","Xã Hà Nam","Xã Hà Đông","Xã Mao Điền","Xã Cẩm Giàng",
+  "Xã Cẩm Giang","Xã Tuệ Tĩnh","Xã Kẻ Sặt","Xã Bình Giang","Xã Đường An",
+  "Xã Thượng Hồng","Xã Gia Lộc","Xã Yết Kiêu","Xã Gia Phúc","Xã Trường Tân",
+  "Xã Tứ Kỳ","Xã Tân Kỳ","Xã Đại Sơn","Xã Chí Minh","Xã Lạc Phượng",
+  "Xã Nguyên Giáp","Xã Ninh Giang","Xã Vĩnh Lại","Xã Khúc Thừa Dụ","Xã Tân An",
+  "Xã Hồng Châu","Xã Thanh Miện","Xã Bắc Thanh Miện","Xã Hải Hưng",
+  "Xã Nguyễn Lương Bằng","Xã Nam Thanh Miện","Xã Phú Thái","Xã Lai Khê",
+  "Xã An Thành","Xã Kim Thành",
+  // Đặc khu
+  "Đặc khu Cát Hải","Đặc khu Bạch Long Vĩ"
+].sort();
+
+/* ═══════ UTILS ═══════ */
+const g = id => document.getElementById(id);
+const toTitleCase = s => s?s.trim().replace(/\s+/g,' ').toLowerCase().split(' ').map(w=>w?w[0].toUpperCase()+w.slice(1):'').join(' '):'';
+const age = d => {
+  if(!d)return'';
+  if(d.includes('/')){const p=d.split('/');return p[2]?new Date().getFullYear()-parseInt(p[2]):'';}
+  return new Date().getFullYear()-new Date(d).getFullYear();
+};
+const fd = s => {
+  if(!s)return'—';
+  if(s.includes('/'))return s; // already dd/mm/yyyy
+  const[y,m,d]=s.split('-');
+  return d&&m&&y?`${d}/${m}/${y}`:'—';
+};
+const pct = (a,b) => b?Math.round(a/b*100)+'%':'0%';
+const pad = n => String(n).padStart(2,'0');
+function gc(v){
+  const s=(v||'').toLowerCase();
+  if(s.includes('không có mtb')||s.includes('âm tính')||s.includes('(-)')||s.includes('không kháng'))return'color:var(--green);font-weight:600;';
+  if(s.includes('có mtb')||s.includes('dương tính')||s.includes('(+)'))return'color:var(--red);font-weight:600;';
+  if(s.includes('chưa')||s.includes('vết')||s.includes('không xác định'))return'color:var(--amber);';
+  return'';
+}
+function ti(selId,inpId,trigger){g(inpId).classList.toggle('hidden',g(selId).value!==trigger);}
+function txd(){const v=g('fXp').value;g('gXpLv').classList.toggle('hidden',v!=='Có MTB');g('gXpRif').classList.toggle('hidden',v!=='Có MTB');}
+function thd(){const v=g('fHIV').value;const show=v==='Dương tính'||v==='Âm tính';g('gHIVD').classList.toggle('hidden',!show);if(!show){g('fHIVD').value='';g('fHIVD').classList.remove('err');g('hivDateErr').style.display='none';}}
+function ts(){const n=new Date();return`${pad(n.getHours())}:${pad(n.getMinutes())} <br><span style="color:var(--blue)">${pad(n.getDate())}/${pad(n.getMonth()+1)}/${n.getFullYear()}</span>`;}
+function er(p){return p.referral==='Khác'?(p.referralO||''):p.referral||'';}
+const DEPTS=['Cấp cứu','Yêu cầu','Nội 1','Nội 2','Nội 3','Nội 4','Nội 5'];
+const MN=['','Tháng 1','Tháng 2','Tháng 3','Tháng 4','Tháng 5','Tháng 6','Tháng 7','Tháng 8','Tháng 9','Tháng 10','Tháng 11','Tháng 12'];
+const MS=['','Th.1','Th.2','Th.3','Th.4','Th.5','Th.6','Th.7','Th.8','Th.9','Th.10','Th.11','Th.12'];
+
+/* Xử lý ngày sinh ↔ tuổi */
+function onDobChange(){
+  const raw=g('fDob').value;
+  if(raw&&raw.length===10){
+    const yr=raw.includes('/')?parseInt(raw.split('/')[2]):parseInt(raw.split('-')[0]);
+    if(!isNaN(yr)&&yr>1900)g('fAge').value=new Date().getFullYear()-yr;
+  } else if(!raw) g('fAge').value='';
+}
+function onAgeInput(){
+  const a=parseInt(g('fAge').value);
+  if(!isNaN(a)&&a>0&&a<130){
+    const yr=new Date().getFullYear()-a;
+    g('fDob').value=`01/01/${yr}`;
+  } else if(g('fAge').value===''){g('fDob').value='';}
+}
+
+/* Xử lý thay đổi Quận/Huyện → cập nhật Phường/Xã */
+function onDistChange(){
+  const v=g('fDist').value;
+  const sel=g('fWardSel'),inp=g('fWardInp'),hint=g('wardHint');
+  g('fDistO').classList.toggle('hidden',v!=='Khác');
+  if(v==='---'){
+    // Hiện select 114 phường/xã mới
+    sel.innerHTML='<option value="">-- Chọn Phường/Xã --</option>'+WARDS_114.map(w=>`<option value="${w}">${w}</option>`).join('');
+    sel.classList.remove('hidden');
+    inp.classList.add('hidden');
+    hint.innerText='Danh sách 114 Phường/Xã mới của TP Hải Phòng (sau sáp nhập 1/7/2025)';
+  } else {
+    sel.classList.add('hidden');
+    inp.classList.remove('hidden');
+    inp.value='';
+    hint.innerText='';
+  }
+}
+
+/* Lấy giá trị phường/xã hiện tại */
+function getWardValue(){
+  if(!g('fWardSel').classList.contains('hidden'))return g('fWardSel').value;
+  return g('fWardInp').value;
+}
+function setWardValue(v){
+  // Thử match với 114 phường/xã mới
+  if(WARDS_114.includes(v)){
+    g('fDist').value='---';
+    onDistChange();
+    g('fWardSel').value=v;
+  } else {
+    g('fWardSel').classList.add('hidden');
+    g('fWardInp').classList.remove('hidden');
+    g('fWardInp').value=v;
+    g('wardHint').innerText='';
+  }
+}
+
+/* ═══════ DỮ LIỆU MẪU ═══════ */
+let patients=[
+  {id:'BN-1',et:'08:30 <br><span style="color:var(--blue)">01/05/2026</span>',name:'Nguyễn Như Đại',dob:'10/12/1993',dept:'Nội 1',dist:'Lê Chân',distO:'',ward:'Niệm Nghĩa',addr:'123 Trần Nguyên Hãn',diag:'A15 - Lao phổi có bằng chứng vi khuẩn học',diagO:'',reg:'A1: 2RHZE/4RHE',regO:'',referral:'Trung tâm Y tế Lê Chân',referralO:'',start:'01/05/2026',tests:{xp:'Có MTB',xpLv:'Trung bình',xpRif:'Không kháng Rifampicin',cult:'Chưa có kết quả',smear:'AFB (+)',hiv:'Âm tính',hivD:'01/05/2026'},img:{xray:'Thâm nhiễm 2 đỉnh phổi',ct:'',us:''}},
+  {id:'BN-2',et:'09:15 <br><span style="color:var(--blue)">02/05/2026</span>',name:'Trần Thị Cúc',dob:'20/10/1985',dept:'Cấp cứu',dist:'Thủy Nguyên',distO:'',ward:'Núi Đèo',addr:'Thôn 1',diag:'A16 - Lao phổi không có bằng chứng vi khuẩn học',diagO:'',reg:'B1: 2RHZE/10RHE',regO:'',referral:'Trung tâm Y tế Thủy Nguyên',referralO:'',start:'15/04/2026',tests:{xp:'Không có MTB',xpLv:'',xpRif:'',cult:'Âm tính',smear:'AFB (-)',hiv:'Chưa xét nghiệm',hivD:''},img:{xray:'Bình thường',ct:'',us:''}}
+];
+let editId=null,curPage=1,pageSize=10;
+
+/* ═══════ TRẠNG THÁI BỘ LỌC ═══════ */
+const F={year:null,month:null,dept:null,ref:null};
+let searchQ='';
+let curTab='time';
+
+/* ═══════ PANEL TOGGLE ═══════ */
+let panelOpen=false;
+function togglePanel(){
+  panelOpen=!panelOpen;
+  g('fpPanel').classList.toggle('open',panelOpen);
+  g('arrowIco').innerHTML=panelOpen?'<path d="M7 14l5-5 5 5z"/>':'<path d="M7 10l5 5 5-5z"/>';
+  if(panelOpen)buildPanel();
+}
+function applyClose(){
+  panelOpen=false;
+  g('fpPanel').classList.remove('open');
+  g('arrowIco').innerHTML='<path d="M7 10l5 5 5-5z"/>';
+  renderCurrent();
+  updateChipBar();
+}
+document.addEventListener('click',e=>{
+  if(panelOpen&&!g('fpWrap').contains(e.target))applyClose();
+});
+
+function switchTab(t){
+  curTab=t;
+  ['time','dept','ref'].forEach(id=>{
+    g('tab-'+id).classList.toggle('active',id===t);
+    g('pane-'+id).classList.toggle('active',id===t);
+  });
+  buildPanel();
+}
+
+/* ═══════ XÂY DỰNG PANEL ═══════ */
+function buildPanel(){
+  buildTimePane();
+  buildDeptPane();
+  buildRefPane();
+  updateSelInfo();
+}
+
+function buildTimePane(){
+  // start lưu dạng dd/mm/yyyy → năm ở vị trí [6..10], tháng ở [3..5]
+  const getY=s=>s&&s.length===10?s.substring(6,10):'';
+  const getM=s=>s&&s.length===10?s.substring(3,5):'';
+  const years=[...new Set(patients.map(p=>getY(p.start)).filter(Boolean))].sort((a,b)=>b-a);
+  g('fpYears').innerHTML=years.map(y=>`<span class="fchip${F.year===y?' active':''}" onclick="setYear('${y}')">${y}</span>`).join('')||'<em style="color:var(--t3);font-size:12px;">Chưa có dữ liệu</em>';
+  const mSub=g('monthSub');
+  if(F.year){
+    const months=[...new Set(patients.filter(p=>getY(p.start)===F.year).map(p=>getM(p.start)).filter(Boolean))].sort();
+    g('fpMonths').innerHTML=months.map(m=>`<span class="fchip${F.month===m?' active':''}" onclick="setMonth('${m}')">${MS[parseInt(m)]}</span>`).join('');
+    mSub.classList.remove('hidden');
+  } else mSub.classList.add('hidden');
+  const ct=g('ct-time');
+  const tab=g('tab-time');
+  const v=F.year?(F.month?`${MS[parseInt(F.month)]}/${F.year}`:F.year):'';
+  ct.innerText=v;tab.classList.toggle('has-val',!!v);
+}
+
+function buildDeptPane(){
+  g('fpDepts').innerHTML=DEPTS.map(d=>`<span class="fchip${F.dept===d?' active':''}" onclick="setDept('${d}')">${d}</span>`).join('');
+  const ct=g('ct-dept'),tab=g('tab-dept');
+  ct.innerText=F.dept||'';tab.classList.toggle('has-val',!!F.dept);
+}
+
+function buildRefPane(){
+  const sub=patients.filter(p=>{
+    const mY=!F.year||(p.start&&p.start.substring(6,10)===F.year);
+    const mM=!F.month||(p.start&&p.start.substring(3,5)===F.month);
+    const mD=!F.dept||p.dept===F.dept;
+    return mY&&mM&&mD;
+  });
+  const refs=[...new Set(sub.map(p=>er(p)).filter(Boolean))].sort();
+  const short=r=>r.replace(/^Trung (tâm|Tâm) (y tế|Y tế|Y Tế) /i,'TT ').replace(/^Bệnh viện /i,'BV ');
+  g('fpRefs').innerHTML=refs.map(r=>`<span class="fchip${F.ref===r?' active':''}" onclick="setRef('${r.replace(/'/g,"\\'")}')"><span title="${r}">${short(r)}</span></span>`).join('')||'<em style="color:var(--t3);font-size:12px;">Không có dữ liệu</em>';
+  const ct=g('ct-ref'),tab=g('tab-ref');
+  const sv=F.ref?short(F.ref):'';
+  ct.innerText=sv;tab.classList.toggle('has-val',!!F.ref);
+}
+
+function updateSelInfo(){
+  const parts=[];
+  if(F.year)parts.push(F.month?`${MN[parseInt(F.month)]} ${F.year}`:F.year);
+  if(F.dept)parts.push(F.dept);
+  if(F.ref)parts.push(F.ref.replace(/^Trung (tâm|Tâm) (y tế|Y tế|Y Tế) /i,'TT '));
+  const n=filtered().length;
+  g('fpSelInfo').innerText=parts.length?`${parts.join(' · ')} → ${n} hồ sơ`:`Đang hiển thị tất cả ${patients.length} hồ sơ`;
+}
+
+function setYear(y){F.year=F.year===y?null:y;F.month=null;buildPanel();}
+function setMonth(m){F.month=F.month===m?null:m;buildPanel();}
+function setDept(d){F.dept=F.dept===d?null:d;buildPanel();}
+function setRef(r){F.ref=F.ref===r?null:r;buildPanel();}
+
+/* ═══════ CHIP BAR ═══════ */
+function updateChipBar(){
+  const btn=g('btnFilter');
+  const hf=!!(F.year||F.month||F.dept||F.ref);
+  btn.classList.toggle('active',hf);
+  let tags='';
+  if(F.year)tags+=`<span class="ctag" onclick="removeFilter('year')">Năm ${F.year}<span class="cx">×</span></span>`;
+  if(F.month)tags+=`<span class="ctag" onclick="removeFilter('month')">${MN[parseInt(F.month)]}<span class="cx">×</span></span>`;
+  if(F.dept)tags+=`<span class="ctag" onclick="removeFilter('dept')">Khoa: ${F.dept}<span class="cx">×</span></span>`;
+  if(F.ref){const sh=F.ref.replace(/^Trung (tâm|Tâm) (y tế|Y tế|Y Tế) /i,'TT ').replace(/^Bệnh viện /i,'BV ');tags+=`<span class="ctag" onclick="removeFilter('ref')">${sh}<span class="cx">×</span></span>`;}
+  g('chipBar').innerHTML=tags;
+  g('btnClearAll').className='btn-clear-all'+(hasFilter()?' show':'');
+}
+function removeFilter(k){
+  F[k]=null;if(k==='year')F.month=null;
+  updateChipBar();renderCurrent();
+}
+function clearAllFilters(){
+  F.year=null;F.month=null;F.dept=null;F.ref=null;
+  searchQ='';g('searchInput').value='';
+  updateChipBar();renderCurrent();
+  if(panelOpen){buildPanel();}
+}
+const hasFilter=()=>!!(F.year||F.month||F.dept||F.ref||searchQ);
+
+/* ═══════ TÌM KIẾM ═══════ */
+function onSearchChange(){
+  // Lấy giá trị tức thì từ input
+  searchQ=g('searchInput').value.toLowerCase().trim();
+  curPage=1;
+  renderTable();
+  updateChipBar();
+}
+
+/* ═══════ LỌC DỮ LIỆU ═══════ */
+function filtered(){
+  return patients.filter(p=>{
+    const mQ=!searchQ||p.name.toLowerCase().includes(searchQ);
+    const mY=!F.year||(p.start&&p.start.substring(6,10)===F.year);
+    const mM=!F.month||(p.start&&p.start.substring(3,5)===F.month);
+    const mD=!F.dept||p.dept===F.dept;
+    const mR=!F.ref||er(p)===F.ref;
+    return mQ&&mY&&mM&&mD&&mR;
+  });
+}
+
+/* ═══════ SWITCH VIEW ═══════ */
+function switchView(id,el){
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  const isList=id==='list';
+  g('viewList').classList.toggle('hidden',!isList);
+  g('viewReport').classList.toggle('hidden',isList);
+  g('topSearch').classList.toggle('hidden',!isList);
+  g('actBtns').style.display=isList?'flex':'none';
+  g('pageTitle').innerText=isList?'Sổ Quản Lý Bệnh Nhân':'Báo Cáo & Thống Kê';
+  updateChipBar();
+  if(isList)renderTable();else renderReport();
+}
+function renderCurrent(){
+  if(!g('viewReport').classList.contains('hidden'))renderReport();else renderTable();
+}
+
+/* ═══════ RENDER BẢNG ═══════ */
+function renderTable(){
+  const data=filtered(),tot=data.length;
+  const totPg=Math.ceil(tot/pageSize)||1;
+  if(curPage>totPg)curPage=totPg;
+  const st=(curPage-1)*pageSize,pg=data.slice(st,st+pageSize);
+  g('totRec').innerText=tot;
+  const hf=hasFilter();
+  g('filtNote').innerText=hf&&tot<patients.length?`(lọc từ ${patients.length} hồ sơ)`:'';
+  const body=g('tbody');
+  if(!pg.length){
+    body.innerHTML=`<tr><td colspan="9"><div class="empty-s"><p>Không tìm thấy hồ sơ nào</p><span>Thử thay đổi điều kiện lọc hoặc từ khóa</span></div></td></tr>`;
+  } else {
+    body.innerHTML=pg.map((p,i)=>{
+      const stt=st+i+1;
+      const dobStr=p.dob?`${p.dob} (${age(p.dob)}t)`:'—';
+      const ward=toTitleCase(p.ward||'');const addr=toTitleCase(p.addr||'');
+      let addrStr=(addr?addr+', ':'')+( ward?`P.${ward}, `:'')+( p.dist==='Khác'?toTitleCase(p.distO||''):p.dist==='---'?'TP. Hải Phòng':`${p.dist}, TP.HP`);
+      let hivD=`<span style="${gc(p.tests.hiv)}">${p.tests.hiv||'—'}</span>`;
+      if((p.tests.hiv==='Dương tính'||p.tests.hiv==='Âm tính')&&p.tests.hivD)
+        hivD+=` <br><span style="font-size:11px;color:var(--amber);">(XN: ${p.tests.hivD})</span>`;
+      let xpD=p.tests.xp;
+      if(p.tests.xp==='Có MTB'){
+        const lvTxt=p.tests.xpLv?`Nồng độ: <b>${p.tests.xpLv}</b>`:'<span style="color:var(--amber)">Chưa có nồng độ</span>';
+        const rifTxt=p.tests.xpRif||'Chưa xác định kháng thuốc';
+        xpD=`<span style="color:var(--red);font-weight:700;">Có MTB</span>`
+          +`<br><span style="font-size:11px;font-weight:normal;">${lvTxt}</span>`
+          +`<br><span style="font-size:11px;font-weight:normal;${gc(p.tests.xpRif)}">${rifTxt}</span>`;
+      }
+      const ref=er(p),diag=p.diag==='Khác'?p.diagO:p.diag,reg=p.reg==='Khác'?p.regO:p.reg;
+      return `<tr class="hov">
+        <td style="text-align:center;">${stt}</td>
+        <td style="font-size:11px;color:var(--t2);line-height:1.7;">${p.et}</td>
+        <td>
+          <div style="font-size:14px;font-weight:700;color:var(--blue);margin-bottom:3px;">${p.name}</div>
+          <div style="font-size:12px;color:var(--t2);">${dobStr}</div>
+          <div style="font-size:12px;color:#6b7280;white-space:normal;">${addrStr}</div>
+        </td>
+        <td><div style="font-weight:700;margin-bottom:3px;">Khoa: ${p.dept}</div><div style="font-size:12px;color:var(--t2);">→ <span style="color:var(--blue);">${ref}</span></div></td>
+        <td style="white-space:normal;color:var(--red);font-weight:600;">${diag}</td>
+        <td><div style="font-weight:700;color:var(--blue);">${reg}</div><div style="font-size:12px;color:var(--green);font-weight:600;margin-top:3px;">BĐĐT: ${p.start||'—'}</div></td>
+        <td><div class="sg">
+          <div class="lb">Xpert:</div><div class="vl" style="${gc(p.tests.xp)}">${xpD}</div>
+          <div class="lb">Cấy:</div><div class="vl" style="${gc(p.tests.cult)}">${p.tests.cult||'—'}</div>
+          <div class="lb">Soi đờm:</div><div class="vl" style="${gc(p.tests.smear)}">${p.tests.smear||'—'}</div>
+          <div class="lb">HIV:</div><div class="vl">${hivD}</div>
+        </div></td>
+        <td><div class="sg">
+          <div class="lb">XQ:</div><div class="vl">${p.img.xray||'—'}</div>
+          <div class="lb">CT:</div><div class="vl">${p.img.ct||'—'}</div>
+          <div class="lb">S.Âm:</div><div class="vl">${p.img.us||'—'}</div>
+        </div></td>
+        <td class="ca">
+          <button class="ab" title="Sửa" onclick="editPatient('${p.id}')"><svg style="color:var(--blue)" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>
+          <button class="ab" title="Xóa" onclick="delPatient('${p.id}')"><svg style="color:#ef4444" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+  let pgH='';for(let i=1;i<=totPg;i++)pgH+=`<option value="${i}" ${i===curPage?'selected':''}>${i}</option>`;
+  g('pageSel').innerHTML=pgH;g('totPg').innerText=totPg;
+}
+function changePS(){pageSize=parseInt(g('pageSize').value);curPage=1;renderTable();}
+function goPage(p){curPage=parseInt(p);renderTable();}
+
+/* ═══════ RENDER BÁO CÁO ═══════ */
+let cDept,cDiag;
+function renderReport(){
+  const data=filtered(),n=data.length;
+  const rfs=g('rfsBar');
+  if(!F.year&&!F.month&&!F.dept&&!F.ref){
+    rfs.innerHTML=`<span class="rfs-lbl">📊 Thống kê:</span><span style="color:var(--t2);font-style:italic;">Toàn bộ dữ liệu – ${patients.length} hồ sơ</span>`;
+  } else {
+    let tags='';
+    if(F.year)tags+=`<span class="rfs-tag">Năm ${F.year}</span>`;
+    if(F.month)tags+=`<span class="rfs-tag">${MN[parseInt(F.month)]}</span>`;
+    if(F.dept)tags+=`<span class="rfs-tag">Khoa: ${F.dept}</span>`;
+    if(F.ref)tags+=`<span class="rfs-tag">→ ${F.ref.replace(/^Trung (tâm|Tâm) (y tế|Y tế|Y Tế) /i,'')}</span>`;
+    rfs.innerHTML=`<span class="rfs-lbl">📊 Điều kiện:</span>${tags}<span style="color:var(--t2);font-size:12px;margin-left:6px;">· ${n}/${patients.length} hồ sơ</span>`;
+  }
+  const a15=data.filter(p=>p.diag.includes('A15')).length;
+  const xp=data.filter(p=>p.tests.xp==='Có MTB').length;
+  const hiv=data.filter(p=>p.tests.hiv==='Dương tính').length;
+  g('sTot').innerText=n;g('sTotS').innerText=F.year||F.month?'Trong kỳ đã chọn':'Toàn bộ hệ thống';
+  g('sA15').innerText=a15;g('sA15S').innerText=`Chiếm ${pct(a15,n)} tổng số`;
+  g('sXp').innerText=xp;g('sXpS').innerText=`Chiếm ${pct(xp,n)} tổng số`;
+  g('sHIV').innerText=hiv;g('sHIVS').innerText=`Chiếm ${pct(hiv,n)} tổng số`;
+  const depts={};data.forEach(p=>{depts[p.dept]=(depts[p.dept]||0)+1;});
+  if(cDept)cDept.destroy();
+  cDept=new Chart(g('cDept').getContext('2d'),{type:'bar',data:{labels:Object.keys(depts),datasets:[{data:Object.values(depts),backgroundColor:'#185FA5',borderRadius:5}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});
+  const diags={};data.forEach(p=>{let k=p.diag==='Khác'?'Khác':p.diag.split(' - ')[0];diags[k]=(diags[k]||0)+1;});
+  if(cDiag)cDiag.destroy();
+  cDiag=new Chart(g('cDiag').getContext('2d'),{type:'doughnut',data:{labels:Object.keys(diags),datasets:[{data:Object.values(diags),backgroundColor:['#A32D2D','#3B6D11','#854F0B','#185FA5','#6b7280']}]},options:{cutout:'62%',plugins:{legend:{position:'bottom',labels:{font:{size:11}}}}}});
+  const refs={};data.forEach(p=>{const r=er(p);if(r)refs[r]=(refs[r]||0)+1;});
+  const sorted=Object.entries(refs).sort((a,b)=>b[1]-a[1]);
+  const maxV=sorted.length?sorted[0][1]:1;
+  g('rtRef').innerHTML=`<thead><tr><th>#</th><th>Nơi chuyển về</th><th style="text-align:right">Số BN</th><th style="width:220px">Tỷ lệ</th></tr></thead><tbody>`+sorted.map(([r,c],i)=>`<tr><td style="color:var(--t3);font-weight:700;">${i+1}</td><td>${r}</td><td style="text-align:right;font-weight:700;color:var(--blue);">${c}</td><td><div class="rb-w"><div class="rb" style="width:${Math.round(c/maxV*190)}px"></div><span style="font-size:11px;color:var(--t2);">${pct(c,n)}</span></div></td></tr>`).join('')+'</tbody>';
+}
+
+/* ═══════ CRUD ═══════ */
+function openModal(){g('mTitle').innerText=editId?'Chỉnh sửa hồ sơ':'Thêm hồ sơ bệnh nhân';g('mbg').classList.add('open');}
+function closeModal(){g('mbg').classList.remove('open');editId=null;resetForm();}
+function resetForm(){
+  ['fName','fDob','fAge','fDistO','fDiagO','fRegO','fRefO','fHIVD','fXray','fCT','fUS','fWardInp','fAddr'].forEach(id=>g(id).value='');
+  g('fDept').value='Nội 1';g('fDist').value='---';onDistChange();
+  g('fDiag').value='A15 - Lao phổi có bằng chứng vi khuẩn học';
+  g('fReg').value='A1: 2RHZE/4RHE';g('fRef').value='Trung tâm y tế Hồng Bàng';
+  g('fXp').value='Chưa XN';g('fXpLv').value='Cao';g('fXpRif').value='Không kháng Rifampicin';
+  g('fCult').value='Chưa XN';g('fSmear').value='Chưa XN';g('fHIV').value='Chưa xét nghiệm';
+  const _n=new Date();g('fStart').value=`${String(_n.getDate()).padStart(2,'0')}/${String(_n.getMonth()+1).padStart(2,'0')}/${_n.getFullYear()}`;
+  // Reset ward
+  g('fWardSel').classList.add('hidden');g('fWardInp').classList.remove('hidden');g('wardHint').innerText='';
+  g('fDistO').classList.add('hidden');
+  ['fDiag','fReg','fRef'].forEach(s=>ti(s,s+'O','Khác'));
+  txd();thd();
+  // Clear validation
+  g('fHIVD').classList.remove('err');g('hivDateErr').style.display='none';
+}
+
+function savePatient(){
+  const name=toTitleCase(g('fName').value.trim());
+  const dob=g('fDob').value.trim();
+  const start=g('fStart').value.trim();
+  if(!name){alert('Vui lòng nhập Họ tên');return;}
+  if(!start){alert('Vui lòng nhập Ngày bắt đầu điều trị');return;}
+  if(start.length!==10){alert('Ngày BĐDT chưa đầy đủ (dd/mm/yyyy)');return;}
+  // Validate HIV date
+  const hivVal=g('fHIV').value;
+  const hivDate=g('fHIVD').value.trim();
+  if((hivVal==='Dương tính'||hivVal==='Âm tính')&&!hivDate){
+    g('fHIVD').classList.add('err');g('hivDateErr').style.display='block';
+    g('fHIVD').scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
+  if((hivVal==='Dương tính'||hivVal==='Âm tính')&&hivDate.length!==10){
+    g('fHIVD').classList.add('err');g('hivDateErr').style.display='block';
+    return;
+  }
+  g('fHIVD').classList.remove('err');g('hivDateErr').style.display='none';
+
+  const ward=getWardValue();
+  const pd={
+    name,dob,start,
+    dept:g('fDept').value,dist:g('fDist').value,distO:g('fDistO').value,
+    ward:toTitleCase(ward),addr:toTitleCase(g('fAddr').value),
+    diag:g('fDiag').value,diagO:g('fDiagO').value,
+    reg:g('fReg').value,regO:g('fRegO').value,
+    referral:g('fRef').value,referralO:g('fRefO').value,
+    tests:{xp:g('fXp').value,xpLv:g('fXpLv').value,xpRif:g('fXpRif').value,
+           cult:g('fCult').value,smear:g('fSmear').value,hiv:hivVal,hivD:hivDate},
+    img:{xray:g('fXray').value,ct:g('fCT').value,us:g('fUS').value}
+  };
+  const _wasEdit=!!editId; const _editIdWas=editId;
+  if(editId){const idx=patients.findIndex(x=>x.id===editId);patients[idx]={...patients[idx],...pd};}
+  else{pd.id='BN-'+Date.now();pd.et=ts();patients.unshift(pd);}
+  closeModal();renderTable();
+  afterSavePatient(_wasEdit,_editIdWas);
+}
+
+function editPatient(id){
+  editId=id;const p=patients.find(x=>x.id===id);
+  g('fName').value=p.name;
+  const dobVal=p.dob?fd(p.dob):'';
+  g('fDob').value=dobVal;
+  if(dobVal&&dobVal.length===10){const yr=parseInt(dobVal.split('/')[2]);if(!isNaN(yr))g('fAge').value=new Date().getFullYear()-yr;}
+  g('fDept').value=p.dept;
+  g('fDist').value=p.dist;g('fDistO').value=p.distO||'';
+  onDistChange();
+  setWardValue(p.ward||'');
+  g('fAddr').value=p.addr||'';
+  g('fDiag').value=p.diag;g('fDiagO').value=p.diagO||'';
+  g('fReg').value=p.reg;g('fRegO').value=p.regO||'';
+  g('fRef').value=p.referral;g('fRefO').value=p.referralO||'';
+  g('fStart').value=p.start||'';
+  g('fXp').value=p.tests.xp;g('fXpLv').value=p.tests.xpLv||'Cao';
+  g('fXpRif').value=p.tests.xpRif||'Không kháng Rifampicin';
+  g('fCult').value=p.tests.cult;g('fSmear').value=p.tests.smear;
+  g('fHIV').value=p.tests.hiv;g('fHIVD').value=p.tests.hivD||'';
+  g('fXray').value=p.img.xray;g('fCT').value=p.img.ct;g('fUS').value=p.img.us;
+  ['fDiag','fReg','fRef'].forEach(s=>ti(s,s+'O','Khác'));
+  txd();thd();openModal();
+}
+
+function delPatient(id){if(confirm('Xác nhận xóa hồ sơ này?')){patients=patients.filter(x=>x.id!==id);renderTable();}}
+
+/* ═══════ EXCEL ═══════ */
+function downloadExcelTemplate(){
+  const ws_data=[
+    ["Họ và tên","Ngày sinh (YYYY-MM-DD)","Tuổi (nếu không có ngày sinh)","Khoa điều trị","Quận/Huyện","Phường/Xã","Địa chỉ","Chẩn đoán","Ngày BĐĐT (YYYY-MM-DD)","Phác đồ","Nơi chuyển về","GeneXpert","Nồng độ MTB","Kháng Rifampicin","Nuôi cấy","Soi đờm","HIV","Ngày XN HIV (YYYY-MM-DD)","X-Quang","CT Scan","Siêu âm"],
+    ["Nguyễn Như Đại","1993-12-10","","Nội 1","Lê Chân","Niệm Nghĩa","123 Trần Nguyên Hãn","A15 - Lao phổi có bằng chứng vi khuẩn học","2026-05-01","A1: 2RHZE/4RHE","Trung tâm Y tế Lê Chân","Có MTB","Trung bình","Không kháng Rifampicin","Chưa có kết quả","AFB (+)","Âm tính","2026-05-01","Thâm nhiễm 2 đỉnh phổi","",""],
+    ["Trần Thị Cúc","","40","Cấp cứu","Thủy Nguyên","Núi Đèo","Thôn 1","A16 - Lao phổi không có bằng chứng vi khuẩn học","2026-04-15","B1: 2RHZE/10RHE","Trung tâm Y tế Thủy Nguyên","Không có MTB","","","Âm tính","AFB (-)","Chưa xét nghiệm","","Bình thường","",""]
+  ];
+  const ws=XLSX.utils.aoa_to_sheet(ws_data),wb=XLSX.utils.book_new();
+  ws['!cols']=[{wch:20},{wch:22},{wch:22},{wch:14},{wch:15},{wch:18},{wch:20},{wch:46},{wch:22},{wch:18},{wch:28},{wch:14},{wch:14},{wch:22},{wch:14},{wch:12},{wch:16},{wch:22},{wch:22},{wch:18},{wch:16}];
+  XLSX.utils.book_append_sheet(wb,ws,"Mau_Nhap_Ho_So");
+  XLSX.writeFile(wb,"Mau_Nhap_Ho_So_Lao_v2.xlsx");
+}
+
+function handleExcelUpload(event){
+  const file=event.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,dateNF:'yyyy-mm-dd'});
+    if(rows.length<2){alert("File không có dữ liệu!");return;}
+    let cnt=0;
+    for(let i=1;i<rows.length;i++){
+      const c=rows[i];if(!c||!c[0])continue;
+      const v=idx=>c[idx]?String(c[idx]).trim():'';
+      // Hàm chuyển yyyy-mm-dd (từ Excel) → dd/mm/yyyy
+      const toD=raw=>{
+        if(!raw)return'';
+        raw=String(raw).trim();
+        if(raw.includes('/')){
+          // Nếu đã dd/mm/yyyy hoặc mm/dd/yyyy → chuẩn hóa
+          const p=raw.split('/');
+          if(p.length===3){
+            const d2=p[0].padStart(2,'0'),m2=p[1].padStart(2,'0'),y2=p[2];
+            return`${d2}/${m2}/${y2.length===2?'20'+y2:y2}`;
+          }
+        }
+        if(raw.includes('-')){
+          const[y2,m2,d2]=raw.split('-');
+          return d2&&m2&&y2?`${d2.padStart(2,'0')}/${m2.padStart(2,'0')}/${y2}`:'';
+        }
+        return raw;
+      };
+      let dob=toD(v(1));
+      // Nếu không có ngày sinh nhưng có tuổi → tính năm sinh
+      if(!dob&&v(2)){
+        const a=parseInt(v(2));
+        if(!isNaN(a)&&a>0)dob=`01/01/${new Date().getFullYear()-a}`;
+      }
+      const startD=toD(v(8));
+      const hivDateD=toD(v(17));
+      patients.unshift({id:'BN-'+Date.now()+i,et:ts(),
+        name:toTitleCase(v(0)),dob,dept:v(3)||'Nội 1',dist:v(4),distO:'',
+        ward:toTitleCase(v(5)),addr:toTitleCase(v(6)),
+        diag:v(7),diagO:'',start:startD,reg:v(9),regO:'',referral:v(10),referralO:'',
+        tests:{xp:v(11)||'Chưa XN',xpLv:v(12),xpRif:v(13),cult:v(14)||'Chưa XN',smear:v(15)||'Chưa XN',hiv:v(16)||'Chưa xét nghiệm',hivD:hivDateD},
+        img:{xray:v(18),ct:v(19),us:v(20)}
+      });cnt++;
+    }
+    alert(`Nhập thành công! Đã thêm ${cnt} hồ sơ.`);
+    curPage=1;renderTable();
+    // Sync lên Google Sheets
+    if(sheetConnected){
+      setSyncBar('loading','🔄 Đang đồng bộ '+cnt+' hồ sơ lên Google Sheets...');
+      const newPs=patients.slice(0,cnt);
+      Promise.all(newPs.map(p=>saveToSheet('add',{patient:{...p,inputBy:currentUser?.name||'',inputUser:currentUser?.username||''}}))).then(()=>{
+        setSyncBar('','✅ Đã đồng bộ '+cnt+' hồ sơ lên Google Sheets');
+      });
+    }
+  };
+  reader.readAsArrayBuffer(file);event.target.value='';
+}
+
+
+function deleteAllPatients(){
+  if(patients.length===0){alert('Không có hồ sơ nào để xóa!');return;}
+  if(!confirm('⚠️ XÁC NHẬN XÓA TOÀN BỘ ' + patients.length + ' HỒ SƠ?\n\nHành động này KHÔNG THỂ hoàn tác!'))return;
+  if(!confirm('Bạn có CHẮC CHẮN muốn xóa tất cả ' + patients.length + ' hồ sơ không?\n\nNhấn OK để xác nhận.'))return;
+  patients=[];curPage=1;
+  renderTable();
+  alert('Đã xóa toàn bộ hồ sơ thành công!');
+}
+
+/* ═══════ DATE INPUT AUTO-ADVANCE dd/mm/yyyy ═══════
+   Logic: chỉ dùng số thuần, tự chèn '/'
+   - Gõ đủ 2 số ngày (01-31) → tự thêm '/' nhảy sang tháng
+   - Gõ đủ 2 số tháng (01-12) → tự thêm '/' nhảy sang năm  (BẮT BUỘC 2 ký tự)
+   - Gõ đủ 4 số năm → hoàn thành
+═══════ */
+function onDateInput(el){
+  // Lấy chuỗi số thuần (bỏ tất cả ký tự không phải số)
+  const raw = el.value.replace(/[^0-9]/g,'');
+  let d='', m='', y='';
+
+  // ── Phần NGÀY (2 ký tự) ──
+  d = raw.substring(0,2);
+  if(d.length===2 && parseInt(d)>31) d=raw[0]; // vượt 31 → chỉ giữ ký tự đầu
+
+  // ── Phần THÁNG (2 ký tự, BẮT BUỘC) ──
+  if(d.length===2){
+    const mRaw = raw.substring(2,4);
+    if(mRaw.length>0){
+      // Nếu ký tự đầu của tháng > 1 (tức 2-9) → tháng chắc chắn là 0x → điền 0 trước
+      const m0 = parseInt(mRaw[0]);
+      if(mRaw.length===1 && m0>=2 && m0<=9){
+        // Auto-pad: '2'->'02', '3'->'03',...,'9'->'09'
+        m = '0'+mRaw[0];
+      } else {
+        m = mRaw.substring(0,2);
+        if(m.length===2 && parseInt(m)>12) m=m[0]; // vượt 12 → giữ ký tự đầu
+      }
+    }
+  }
+
+  // ── Phần NĂM (4 ký tự) ──
+  if(d.length===2 && m.length===2){
+    y = raw.substring(4,8);
+  }
+
+  // ── Build output ──
+  let out = d;
+  if(d.length===2 && m.length>0)  out += '/'+m;
+  if(d.length===2 && m.length===2 && y.length>0) out += '/'+y;
+  el.value = out;
+
+  // Gọi onDobChange nếu là field ngày sinh để cập nhật tuổi
+  if(el.id==='fDob') onDobChange();
+
+  // Validate màu border khi đủ 10 ký tự
+  if(out.length===10){
+    const[dd2,mm2,yy2]=out.split('/').map(Number);
+    const ok=dd2>=1&&dd2<=31&&mm2>=1&&mm2<=12&&yy2>=1900&&yy2<=2100;
+    el.style.borderColor=ok?'':'#ef4444';
+    el.style.background=ok?'':'#fff5f5';
+  } else {
+    el.style.borderColor='';
+    el.style.background='';
+  }
+}
+// KHỞI CHẠY
+updateChipBar();
+renderTable();
+
+
+
+/* ═══════ GOOGLE SHEETS INTEGRATION ═══════ */
+let SHEET_URL = localStorage.getItem('qlbn_sheet_url') || '';
+let sheetConnected = false;
+
+function setSyncBar(state, msg) {
+  const bar = g('syncBar');
+  const dot = bar.querySelector('.sync-dot');
+  bar.className = 'sync-bar ' + state;
+  g('syncMsg').innerText = msg;
+  if(state === 'hidden') bar.classList.add('hidden');
+  else bar.classList.remove('hidden');
+}
+
+async function initSheetConnection() {
+  if(!SHEET_URL){ setSyncBar('warn','⚠️ Chưa cấu hình Google Sheets. Dữ liệu chỉ lưu tạm trong phiên này.'); return; }
+  setSyncBar('loading','🔄 Đang kết nối Google Sheets...');
+  try {
+    const r = await fetch(SHEET_URL + '?action=ping');
+    const d = await r.json();
+    if(d.status === 'ok'){
+      sheetConnected = true;
+      setSyncBar('','✅ Đã kết nối Google Sheets — Đang tải dữ liệu...');
+      await loadFromSheet();
+      setSyncBar('','✅ Đã kết nối Google Sheets — Dữ liệu được lưu tự động');
+    } else throw new Error('Ping failed');
+  } catch(e) {
+    sheetConnected = false;
+    setSyncBar('err','❌ Không kết nối được Google Sheets. Kiểm tra lại URL hoặc cài đặt quyền truy cập.');
+  }
+}
+
+async function loadFromSheet() {
+  if(!sheetConnected) return;
+  try {
+    const r = await fetch(SHEET_URL + '?action=getAll');
+    const d = await r.json();
+    if(d.patients){ patients = d.patients; renderTable(); }
+  } catch(e){ setSyncBar('err','❌ Lỗi tải dữ liệu từ Sheets: ' + e.message); }
+}
+
+async function saveToSheet(action, data) {
+  if(!sheetConnected) return;
+  setSyncBar('loading','🔄 Đang lưu vào Google Sheets...');
+  try {
+    const body = { action, ...data };
+    const r = await fetch(SHEET_URL, {
+      method:'POST',
+      body: JSON.stringify(body)
+    });
+    const d = await r.json();
+    if(d.success) setSyncBar('','✅ Đã lưu vào Google Sheets — ' + new Date().toLocaleTimeString('vi-VN'));
+    else setSyncBar('err','❌ Lỗi lưu: ' + (d.error||'Unknown'));
+  } catch(e){ setSyncBar('err','❌ Lỗi kết nối: ' + e.message); }
+}
+
+/* Config panel */
+function openCfg(){
+  g('cfgUrl').value = SHEET_URL;
+  g('cfgPanel').classList.add('open');
+  g('cfgOverlay').classList.add('open');
+}
+function closeCfg(){ g('cfgPanel').classList.remove('open'); g('cfgOverlay').classList.remove('open'); }
+
+async function saveSheetConfig(){
+  const url = g('cfgUrl').value.trim();
+  if(!url){ alert('Vui lòng nhập URL Apps Script!'); return; }
+  if(!url.includes('script.google.com')){ alert('URL không hợp lệ. Phải là URL của Google Apps Script.'); return; }
+  SHEET_URL = url;
+  localStorage.setItem('qlbn_sheet_url', url);
+  closeCfg();
+  sheetConnected = false;
+  await initSheetConnection();
+}
+
+function clearSheetConfig(){
+  if(!confirm('Xóa cấu hình Google Sheets? Dữ liệu sẽ chỉ lưu tạm trong phiên này.')) return;
+  SHEET_URL = '';
+  localStorage.removeItem('qlbn_sheet_url');
+  sheetConnected = false;
+  closeCfg();
+  setSyncBar('warn','⚠️ Chưa cấu hình Google Sheets. Dữ liệu chỉ lưu tạm trong phiên này.');
+}
+
+/* Hook vào savePatient: gọi sau khi lưu xong */
+function afterSavePatient(wasEdit, editIdWas) {
+  if(!sheetConnected) return;
+  if(wasEdit){
+    const updP = patients.find(x=>x.id===editIdWas);
+    if(updP) saveToSheet('update',{patient:{...updP,inputBy:currentUser?.name||'',inputUser:currentUser?.username||''}});
+  } else {
+    const newP = patients[0];
+    if(newP) saveToSheet('add',{patient:{...newP,inputBy:currentUser?.name||'',inputUser:currentUser?.username||''}});
+  }
+}
+
+/* Override delPatient */
+window.delPatient = function(id) {
+  if(!confirm('Xác nhận xóa hồ sơ này?')) return;
+  patients = patients.filter(x=>x.id!==id);
+  renderTable();
+  if(sheetConnected) saveToSheet('delete',{id});
+};
+
+/* Override deleteAllPatients */
+window.deleteAllPatients = function(){
+  if(patients.length===0){alert('Không có hồ sơ nào để xóa!');return;}
+  if(!confirm('XÁC NHẬN XÓA TOÀN BỘ '+patients.length+' HỒ SƠ?\n\nHành động này KHÔNG THỂ hoàn tác!'))return;
+  if(!confirm('Bạn có CHẮC CHẮN muốn xóa tất cả '+patients.length+' hồ sơ không?\n\nNhấn OK để xác nhận.'))return;
+  patients=[];curPage=1;
+  renderTable();
+  alert('Đã xóa toàn bộ hồ sơ thành công!');
+  if(sheetConnected) saveToSheet('deleteAll',{});
+};
+
+/* ═══════ AUTH SYSTEM ═══════ */
+let accounts = [
+  {username:'admin',password:'admin123',name:'Administrator',role:'admin'},
+  {username:'bsA',password:'123456',name:'Bác sĩ A',role:'user'}
+];
+let currentUser = null;
+
+function doLogin(){
+  const u=g('loginUser').value.trim();
+  const p=g('loginPass').value;
+  const acc=accounts.find(a=>a.username===u&&a.password===p);
+  if(!acc){
+    g('loginErr').style.display='block';
+    g('loginPass').value='';
+    return;
+  }
+  currentUser=acc;
+  g('loginErr').style.display='none';
+  g('loginScreen').style.display='none';
+  g('appLayout').classList.remove('hidden');
+  // Cập nhật UI
+  g('userAvatar').innerText=acc.name.charAt(0).toUpperCase();
+  g('userDisplayName').innerText=acc.name;
+  g('udName').innerText=acc.name;
+  g('udRole').innerText=acc.role==='admin'?'Quản trị viên':'Người dùng';
+  // Hiện/ẩn chức năng admin
+  if(acc.role==='admin'){
+    g('adminNav').style.display='';
+    g('accMgmtNav').classList.remove('hidden');
+    g('accMgmtDropItem').style.display='flex';
+  }
+  renderTable();
+  updateChipBar();
+  onDistChange();
+  // Kết nối Google Sheets
+  initSheetConnection();
+}
+
+function doLogout(){
+  currentUser=null;
+  g('appLayout').classList.add('hidden');
+  g('loginScreen').style.display='flex';
+  g('loginUser').value='';g('loginPass').value='';
+  g('loginErr').style.display='none';
+  g('adminNav').style.display='none';
+  g('accMgmtNav').classList.add('hidden');
+  g('accMgmtDropItem').style.display='none';
+  g('userDropdown').classList.remove('open');
+}
+
+function toggleUserMenu(){
+  g('userDropdown').classList.toggle('open');
+}
+document.addEventListener('click',e=>{
+  if(!g('userMenu').contains(e.target))g('userDropdown').classList.remove('open');
+  if(panelOpen&&!g('fpWrap').contains(e.target))applyClose();
+});
+
+/* ═══════ ACCOUNT MANAGEMENT ═══════ */
+function openAccModal(){
+  g('userDropdown').classList.remove('open');
+  renderAccList();
+  g('accMbg').classList.add('open');
+}
+
+function renderAccList(){
+  g('accList').innerHTML=accounts.map((a,i)=>`
+    <div class="acc-row">
+      <div class="acc-avatar">${a.name.charAt(0).toUpperCase()}</div>
+      <div class="acc-info">
+        <div class="acc-name">${a.name} <span class="acc-badge ${a.role==='admin'?'admin':''}">${a.role==='admin'?'Admin':'User'}</span></div>
+        <div class="acc-meta">@${a.username}</div>
+      </div>
+      <div class="acc-actions">
+        ${a.username!=='admin'?`<button class="btn" style="padding:5px 10px;font-size:12px;color:#ef4444;border-color:#fca5a5;" onclick="delAccount(${i})">Xóa</button>`:'<span style="font-size:11px;color:var(--t3);">Tài khoản gốc</span>'}
+      </div>
+    </div>`).join('');
+}
+
+function addAccount(){
+  const u=g('newUser').value.trim();
+  const p=g('newPass').value;
+  const n=g('newName').value.trim();
+  const r=g('newRole').value;
+  if(!u||!p||!n){alert('Vui lòng điền đầy đủ thông tin');return;}
+  if(p.length<4){alert('Mật khẩu tối thiểu 4 ký tự');return;}
+  if(accounts.find(a=>a.username===u)){alert('Tên đăng nhập đã tồn tại!');return;}
+  accounts.push({username:u,password:p,name:n,role:r});
+  g('newUser').value='';g('newPass').value='';g('newName').value='';g('newRole').value='user';
+  renderAccList();
+}
+
+function delAccount(i){
+  if(accounts[i].username==='admin'){alert('Không thể xóa tài khoản Admin gốc!');return;}
+  if(confirm('Xóa tài khoản @'+accounts[i].username+'?')){accounts.splice(i,1);renderAccList();}
+}
+
+/* ═══════ KHỞI CHẠY ═══════ */
+// Không gọi renderTable ở đây vì chưa đăng nhập
+// Sau khi doLogin() mới gọi
+// Nhưng cần gọi onDistChange để set mặc định ward select
+// => sẽ được gọi trong doLogin
+</script>
+</body>
+</html>
